@@ -342,7 +342,7 @@
       "parameters": {
         "operation": "csv",
         "options": {
-          "fileName": "shopify-contact-leads.csv",
+          "fileName": "prestashop-fr-leads.csv",
           "headerRow": true
         }
       }

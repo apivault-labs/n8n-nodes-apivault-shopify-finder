@@ -342,7 +342,7 @@
       "parameters": {
         "operation": "csv",
         "options": {
-          "fileName": "shopify-contact-leads.csv",
+          "fileName": "magento-de-leads.csv",
           "headerRow": true
         }
       }

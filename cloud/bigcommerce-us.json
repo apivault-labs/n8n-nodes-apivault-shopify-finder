@@ -342,7 +342,7 @@
       "parameters": {
         "operation": "csv",
         "options": {
-          "fileName": "shopify-contact-leads.csv",
+          "fileName": "bigcommerce-us-leads.csv",
           "headerRow": true
         }
       }
