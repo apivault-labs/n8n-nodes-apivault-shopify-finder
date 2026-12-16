@@ -1,3 +1,7 @@
+## 0.5.0 (2026-12-17)
+
+Count previews, optional traffic bounds, five workflows and v2 execution controls.
+
 # Changelog
 
 ## 0.3.2

@@ -1,0 +1,127 @@
+{
+  "name": "Find stores with 10,000+ monthly visits and export CSV",
+  "nodes": [
+    {
+      "id": "f5576f88-77d4-51de-87b4-03ff47c1e97c",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a9f25384-3963-5b1f-b5ca-1e3b0f336521",
+      "name": "Export up to 50 stores",
+      "type": "n8n-nodes-apivault-shopify-finder.shopifyFinder",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "apivaultMode": "run",
+        "workflow": "export",
+        "platforms": "shopify_sites,woocommerce_sites",
+        "country": "US",
+        "hasEmail": true,
+        "dedupeByDomain": true,
+        "outputPreset": "traffic",
+        "maxItems": 50,
+        "apivaultExecution": {
+          "maxRows": 50,
+          "maxTotalChargeUsd": 0.16,
+          "output": "rows"
+        },
+        "includeTrafficData": true,
+        "onlyWithTrafficData": true,
+        "minMonthlyVisits": 10000
+      }
+    },
+    {
+      "id": "c3b00824-49e2-5a4c-84a1-4b6c30bb06dc",
+      "name": "Keep one contact per domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const seen = new Set(), out = [];\nconst first = v => String(Array.isArray(v) ? v[0] ?? '' : v ?? '').split(/[;,\\n]/)[0].trim();\nconst safe = v => /^[=+\\-@\\t\\r]/.test(v) ? \"'\" + v : v;\nfor (const {json:r} of $input.all()) {\n  const domain = first(r['Root Domain']).toLowerCase().replace(/^www\\./,'').replace(/\\.$/,'');\n  const email = first(r.Emails).toLowerCase();\n  if (!/^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/.test(domain) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) continue;\n  const visits = Number(r[\"Monthly Visits\"]); if (!(visits >= 10000)) continue;\n  const key = domain;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  out.push({json:{domain,visits,email:safe(email),company:safe(first(r.Company)),country:safe(first(r.Country))}});\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "7d175c65-eb5e-58aa-ae2c-de25788308b8",
+      "name": "Download shortlist",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "stores.csv"
+        }
+      }
+    },
+    {
+      "id": "69ee25ac-9fa7-552d-8cd9-04abb535ebff",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "width": 800,
+        "height": 210,
+        "content": "## Find stores with 10,000+ monthly visits and export CSV\nInstall n8n-nodes-apivault-shopify-finder 0.5.0 or later. Select an Apify credential in n8n. Open the last node and download the CSV. Traffic is estimated.\n\nPaid export: up to $0.15 for 50 rows + startup. Event cap $0.16. Platform charges may apply. Check destinations before running.\n\n[Review current pricing](https://apify.com/apivault_labs/website-leads-database/pricing)"
+      }
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Export up to 50 stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export up to 50 stores": {
+      "main": [
+        [
+          {
+            "node": "Keep one contact per domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep one contact per domain": {
+      "main": [
+        [
+          {
+            "node": "Download shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -7,6 +7,7 @@ import type {
 
 export class ApifyApi implements ICredentialType {
 	name = 'apifyApi';
+	icon = { light: 'file:apivault.svg', dark: 'file:apivault.svg' } as const;
 	displayName = 'Apify API';
 	documentationUrl = 'https://docs.apify.com/platform/integrations/api';
 	properties: INodeProperties[] = [

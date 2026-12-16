@@ -1,0 +1,190 @@
+{
+  "name": "Refresh HubSpot weekly without duplicate contact emails",
+  "nodes": [
+    {
+      "id": "ff7872b6-97ae-5cc2-9883-d556ecca7642",
+      "name": "Monday at 09 local time",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8af5a838-049c-550c-a3f1-1b6bac9a7363",
+      "name": "Read next offset",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const state = $getWorkflowStaticData('global');\nif (state.done) return [];\nreturn [{json:{offset:state.offset || 0}}];"
+      }
+    },
+    {
+      "id": "e05ccc01-045e-53cb-b7b9-1cdf63a76f44",
+      "name": "Export up to 50 stores",
+      "type": "n8n-nodes-apivault-shopify-finder.shopifyFinder",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "apivaultMode": "run",
+        "workflow": "export",
+        "platforms": "shopify_sites,woocommerce_sites",
+        "country": "US",
+        "hasEmail": true,
+        "dedupeByDomain": true,
+        "outputPreset": "contacts",
+        "maxItems": 50,
+        "apivaultExecution": {
+          "maxRows": 50,
+          "maxTotalChargeUsd": 0.16,
+          "output": "full"
+        },
+        "offset": "={{ $json.offset }}"
+      }
+    },
+    {
+      "id": "70e19f09-de46-5c19-b62a-15e89245529c",
+      "name": "Keep one contact per email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const page = $input.first().json;\nif (page.truncated || page.summary?.failedShards !== 0 || page.continuation?.continuationSafe === false || !Array.isArray(page.rows)) throw new Error('Review the saved run before continuing');\nif (!page.rows.length) { $getWorkflowStaticData('global').done = true; return []; }\nconst seen = new Set(), out = [];\nconst first = v => String(Array.isArray(v) ? v[0] ?? '' : v ?? '').split(/[;,\\n]/)[0].trim();\nconst safe = v => /^[=+\\-@\\t\\r]/.test(v) ? \"'\" + v : v;\nfor (const r of page.rows) {\n  const domain = first(r['Root Domain']).toLowerCase().replace(/^www\\./,'').replace(/\\.$/,'');\n  const email = first(r.Emails).toLowerCase();\n  if (!/^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/.test(domain) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) continue;\n  const key = email;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  out.push({json:{domain,email,company:safe(first(r.Company)),country:safe(first(r.Country))}});\n}\nif (!out.length) throw new Error('No usable contacts. Review the saved run.');\nreturn out;"
+      }
+    },
+    {
+      "id": "d0a89672-21fc-5ec5-b073-682424b5a248",
+      "name": "Upsert contacts by email",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "websiteUrl": "={{ \"https://\" + $json.domain }}"
+        }
+      }
+    },
+    {
+      "id": "2afda703-09b4-5f26-9308-09483a49c994",
+      "name": "Save progress after sync",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const page = $('Export up to 50 stores').first().json;\nconst state = $getWorkflowStaticData('global');\nstate.offset = page.continuation?.nextOffset ?? ($('Read next offset').first().json.offset + page.rows.length);\nstate.done = page.continuation?.hasMore === false || (!page.continuation && page.rows.length < 50);\nreturn [{json:{synced:$input.all().length,nextOffset:state.offset,done:state.done}}];"
+      }
+    },
+    {
+      "id": "d9e16194-a01e-5ee7-a07e-3ad9b91f49ff",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "width": 800,
+        "height": 210,
+        "content": "## Refresh HubSpot weekly without duplicate contact emails\nInstall n8n-nodes-apivault-shopify-finder 0.5.0 or later. Select an Apify credential in n8n. Connect HubSpot OAuth2. Check timezone. Activate only after testing. Each scheduled run can charge again. Progress saves on successful live runs only.\n\nPaid export: up to $0.15 for 50 rows + startup. Event cap $0.16. Platform charges may apply. Check destinations before running.\n\n[Review current pricing](https://apify.com/apivault_labs/website-leads-database/pricing)"
+      }
+    }
+  ],
+  "connections": {
+    "Monday at 09 local time": {
+      "main": [
+        [
+          {
+            "node": "Read next offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read next offset": {
+      "main": [
+        [
+          {
+            "node": "Export up to 50 stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export up to 50 stores": {
+      "main": [
+        [
+          {
+            "node": "Keep one contact per email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep one contact per email": {
+      "main": [
+        [
+          {
+            "node": "Upsert contacts by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert contacts by email": {
+      "main": [
+        [
+          {
+            "node": "Save progress after sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

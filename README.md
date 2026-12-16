@@ -1,84 +1,53 @@
-# n8n-nodes-apivault-shopify-finder
+# Find up to 50 Shopify stores with emails for $0.15 in row charges
 
-An [n8n](https://n8n.io) community node for **Shopify & WooCommerce Leads Database**, powered by the [`apivault_labs/website-leads-database` Apify Actor](https://apify.com/apivault_labs/website-leads-database).
+[Open the filters on Apify](https://apify.com/apivault_labs/website-leads-database?utm_source=github&utm_medium=integration&utm_campaign=website_leads) · [See the live price](https://apify.com/apivault_labs/website-leads-database/pricing) · [Get the n8n node](https://www.npmjs.com/package/n8n-nodes-apivault-shopify-finder)
 
-Find Shopify, WooCommerce and other website leads at scale. Export contacts, company data, technology stack and optional traffic estimates including monthly visits, growth and acquisition channels. Match traffic is available for domains covered by the 40M+ traffic dataset.
+Search **73M+ website records** across 15 source groups by platform, country, contact availability or traffic. Sources overlap. One domain can occur in multiple groups. A stored email may be out of date.
 
-The node is a thin connector: collection, analysis, retries and billing run in the hosted Actor. It contains no private scraper implementation or embedded credentials.
+**Start with a count.** The count has no lead row charges. Export up to 50 matching records for $0.15 in row charges at $3 per 1,000 on all plans. Add $0.00005 per GB at startup and any applicable platform fees. A new export can bill repeated rows.
 
-## Installation
+## Pick an n8n workflow
 
-1. Open **Settings → Community Nodes** in your n8n instance.
-2. Select **Install**.
-3. Enter `n8n-nodes-apivault-shopify-finder` and confirm.
+- [Count US Shopify stores with email before buying rows](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/examples/quickstart-workflow.json)
+- [Build a US Shopify prospect sheet with up to 50 stores](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/examples/shopify-to-google-sheets.json)
+- [Sync WooCommerce contacts to HubSpot by email](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/examples/woocommerce-to-hubspot.json)
+- [Combine Shopify and WooCommerce in one Airtable base](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/examples/ecommerce-to-airtable.json)
+- [Find stores with 10,000+ monthly visits and export CSV](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/examples/stores-by-traffic.json)
+- [Refresh HubSpot weekly without duplicate contact emails](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/blob/main/examples/weekly-crm.json)
 
-## Credentials
+## See the output
 
-Create an **Apify API** credential in n8n and paste your personal token from [Apify Console → Integrations](https://console.apify.com/account/integrations). The token is sent to Apify as a bearer credential and is never bundled with this package.
+| domain | email | company | country |
+|---|---|---|---|
+| trail.example | hello@trail.example | Trail Supply | US |
+| linen.example | sales@linen.example | Linen Studio | US |
 
-## Usage
+Illustrative data only. [Inspect fields and coverage on Apify](https://apify.com/apivault_labs/website-leads-database).
 
-Add **Shopify & WooCommerce Leads Database** to a workflow, fill the public Actor inputs below, and execute the node. Every Dataset result becomes one n8n item, so it can flow into Sheets, databases, CRMs, alerts or your own code. The node respects n8n's **Continue On Fail** behavior.
+## Your first run
 
-## Ecommerce Leads → Qualified CRM workflow
+1. On a self-hosted n8n instance with community nodes enabled, install `n8n-nodes-apivault-shopify-finder` version 0.5.0 or later under Settings → Community Nodes.
+2. Open a template above, download its raw JSON and import the file into a new workflow. Select your Apify credential in n8n. Keep tokens out of workflow fields and shared exports.
+3. Execute the count template first. Open **Count matches → countSummary**. Check total and isComplete before exporting. Results are segment counts and may overlap. Change the platform or country to match your target export.
+4. Import one export template separately. Connect its destination before running. Start with a test sheet or sandbox. Each template is inactive on import. Exports use the latest Actor build, an input limit of 50 and a $0.16 event cap. In v2 a zero traffic bound means no limit on that side. The node alone defaults to a $0.05 cap in v2.
 
-Import [`examples/quickstart-workflow.json`](examples/quickstart-workflow.json), select your Apify API credential in the Actor node, replace the sample business inputs and run it. The workflow returns destination-ready rows without exposing Actor internals.
+## Destination setup
 
-The included workflow starts with a controlled sample of up to 50 Shopify and
-WooCommerce leads that have an available email and traffic estimate. Adjust the
-country, platform, contact and audience thresholds in the Actor node, then send
-the prepared rows to your CRM, spreadsheet or review queue. For larger exports,
-increase the result limit only after the sample matches your target segment.
-
-For the complete count → sample → traffic qualification → continuation process,
-read the public [Shopify leads-to-CRM playbook](https://github.com/apivault-labs/website-leads-database-python/blob/main/guides/shopify-leads-to-crm.md).
-
-| Input | Type | Description |
+| Destination | Prepare before running | What changes |
 |---|---|---|
-| `workflow` | `string` | Auto uses countOnly as before; Export returns lead rows; Count previews the audience without paid Dataset rows. |
-| `platforms` | `array` | Which platform tables to pull sites from. Leave empty to search ALL platforms. |
-| `outputPreset` | `string` | Compact is best for general AI use; Contacts and Sales produce focused lead lists; Traffic adds traffic enrichment; Full returns all 59 core columns; Custom uses Output columns. |
-| `columns` | `array` | Which fields to return. IMPORTANT: dataset tabs only display fields saved by this run; selecting only Emails makes Traffic, Firmographics and Tech Stack tabs empty. Leave this fiel |
-| `sortBy` | `string` | Order rows by this column before applying the limit, so you get the top leads instead of an arbitrary slice. Empty — no ordering. |
-| `country` | `array` | One or more ISO-2 country codes, e.g. DE, IT, US. Type each code and press Enter. Empty — no country filter. |
-| `keyword` | `string` | Substring in domain or company name. Empty — no filter. |
-| `phoneCode` | `string` | E.g. +1 or +44. Keeps sites where AT LEAST ONE phone starts with this code. Empty — no filter. |
-| `filters` | `array` | Array of conditions on ANY of the 59 columns. Each item: {"column": "City", "operator": "contains", "value": "Milano"}. Operators: equals, not_equals, contains, not_contains, start |
-| `hasEmail` | `boolean` | Keep only sites where the Emails column is not empty. |
-| `includeTrafficData` | `boolean` | Optional and slower. Match exported domains against the traffic database and add visits, rank, growth, engagement and channel shares. Traffic filters below automatically enable thi |
-| `onlyWithTrafficData` | `boolean` | Return and charge only websites that have a traffic estimate. Automatically enables traffic enrichment. |
-| `minMonthlyVisits` | `integer` | Optional lower traffic threshold. Sites without traffic data or below this estimate are excluded before Dataset billing. |
-| `maxMonthlyVisits` | `integer` | Optional upper traffic threshold. Sites without traffic data or above this estimate are excluded before Dataset billing. |
-| `trafficSortOrder` | `string` | Order traffic-matched rows inside each export selection. Traffic fields are added automatically when sorting is enabled. |
-| `hasPhone` | `boolean` | Keep only sites where the Telephones column is not empty. |
-| `sortDesc` | `boolean` | Highest values first (recommended for scores/traffic/revenue). |
-| `dedupeByDomain` | `boolean` | Do not output repeated Root Domain values when several platform datasets overlap. Single-platform datasets are already unique. |
-| `countOnly` | `boolean` | Preview matching segment rows without per-result charges. Saves structured COUNT_SUMMARY and SUMMARY records; Actor start and platform usage may still apply. Counts can include cro |
-| `maxItems` | `integer` | Upper limit on returned rows per run (across all platforms combined). Max 250000. There is no total cap — use Offset to page through unlimited results across runs. |
-| `offset` | `integer` | Skip the first N source rows, then return the next batch. After a capped run, copy the exact nextOffset or resumeInput from EXPORT_CONTINUATION in the run's Key-Value Store. Set a  |
+| Sheets | Select a spreadsheet with a Leads tab and headers domain, email, company, country | Append or update by domain |
+| Airtable | Select a base and table with the same four text fields | Upsert by domain |
+| HubSpot | Select OAuth2 with contact read/write access | Create or update by email, including website |
+| Traffic CSV | Open the last node's binary output | Download stores with at least 10,000 estimated monthly visits |
 
-## Pricing
+The workflows keep the first email and skip malformed addresses or domains. Fewer contacts may reach the destination than were billed. Review existing CRM automation before writing. No template sends outreach.
 
-The package is free. Actor runs are billed by Apify using the pricing shown on the [Actor page](https://apify.com/apivault_labs/website-leads-database); platform usage may also apply.
+**Weekly sync** runs Mondays at 09:00 in the workflow timezone after activation. It advances by the delivered page size after a successful sync and stops requesting pages at the end. Manual tests can write contacts and incur charges but do not persist progress. Offsets can shift as the index changes. Email upserts limit duplicates in HubSpot, but repeat exports can still be billed. Disable the schedule on errors and inspect the saved run before restarting.
 
-## Resources
+## Recover a run or continue a large export
 
-- [Actor and live input schema](https://apify.com/apivault_labs/website-leads-database)
-- [Source repository](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder)
-- [n8n community-node documentation](https://docs.n8n.io/integrations/community-nodes/)
+Requests to start the Actor identify this integration and version via User-Agent. No extra tracking service is called.
 
-## License
+Choose Read Existing Run and enter the run ID to recover results without starting another run. Select Run, Rows and Diagnostics for summary, errors and continuation. For a new paid page paste the complete continuation.resumeInput into Resume Input JSON. Keep the same filters and use a saved cursor within 24 hours. Never share saved cursors or customer data.
 
-MIT. The hosted Actor is a separate paid service governed by Apify terms.
-
-<!-- apivault-integrations:start -->
-## Hosted Actor and integrations
-
-- [Run Shopify & WooCommerce Database | 70M+ Records, Emails & Phones on Apify](https://apify.com/apivault_labs/website-leads-database).
-- [Current pricing and usage terms](https://apify.com/apivault_labs/website-leads-database/pricing).
-- [n8n community package: n8n-nodes-apivault-shopify-finder](https://www.npmjs.com/package/n8n-nodes-apivault-shopify-finder).
-- [Python client](https://github.com/apivault-labs/website-leads-database-python).
-- [n8n source and usage](https://github.com/apivault-labs/apivault-labs/tree/main/community-nodes/n8n-nodes-apivault-shopify-finder).
-
-An Apify account and API token are required. Hosted Actor/platform charges apply. npm publication is not n8n verification or confirmation of n8n Cloud availability.
-<!-- apivault-integrations:end -->
+[Use Python instead](https://github.com/apivault-labs/website-leads-database-python) · [See the Actor inputs](https://apify.com/apivault_labs/website-leads-database/input-schema)

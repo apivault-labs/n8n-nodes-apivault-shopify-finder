@@ -1,0 +1,181 @@
+{
+  "name": "Build a US Shopify prospect sheet with up to 50 stores",
+  "nodes": [
+    {
+      "id": "a69b60e4-4733-504a-b91e-d77870186a55",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6933594c-8b81-5e4b-b32f-ee92021ec85a",
+      "name": "Export up to 50 stores",
+      "type": "n8n-nodes-apivault-shopify-finder.shopifyFinder",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "apivaultMode": "run",
+        "workflow": "export",
+        "platforms": "shopify_sites",
+        "country": "US",
+        "hasEmail": true,
+        "dedupeByDomain": true,
+        "outputPreset": "contacts",
+        "maxItems": 50,
+        "apivaultExecution": {
+          "maxRows": 50,
+          "maxTotalChargeUsd": 0.16,
+          "output": "rows"
+        }
+      }
+    },
+    {
+      "id": "3b2f3407-3cc0-540b-bc45-10888f072b73",
+      "name": "Keep one contact per domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const seen = new Set(), out = [];\nconst first = v => String(Array.isArray(v) ? v[0] ?? '' : v ?? '').split(/[;,\\n]/)[0].trim();\nconst safe = v => /^[=+\\-@\\t\\r]/.test(v) ? \"'\" + v : v;\nfor (const {json:r} of $input.all()) {\n  const domain = first(r['Root Domain']).toLowerCase().replace(/^www\\./,'').replace(/\\.$/,'');\n  const email = first(r.Emails).toLowerCase();\n  if (!/^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/.test(domain) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) continue;\n  const key = domain;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  out.push({json:{domain,email:safe(email),company:safe(first(r.Company)),country:safe(first(r.Country))}});\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "034d9061-a113-575d-8e9d-a6c25e0390b9",
+      "name": "Upsert domains in Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "error"
+        }
+      }
+    },
+    {
+      "id": "bfbff3bc-4697-57c2-bb5c-b35dd032c19a",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "width": 800,
+        "height": 210,
+        "content": "## Build a US Shopify prospect sheet with up to 50 stores\nInstall n8n-nodes-apivault-shopify-finder 0.5.0 or later. Select an Apify credential in n8n. Select Google Sheets and a Leads tab. Headers: domain, email, company, country.\n\nPaid export: up to $0.15 for 50 rows + startup. Event cap $0.16. Platform charges may apply. Check destinations before running.\n\n[Review current pricing](https://apify.com/apivault_labs/website-leads-database/pricing)"
+      }
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Export up to 50 stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export up to 50 stores": {
+      "main": [
+        [
+          {
+            "node": "Keep one contact per domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep one contact per domain": {
+      "main": [
+        [
+          {
+            "node": "Upsert domains in Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

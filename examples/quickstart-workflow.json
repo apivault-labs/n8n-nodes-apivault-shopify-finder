@@ -1,85 +1,64 @@
 {
-  "id": "95ec7e15-20a4-591e-9474-b7fe4525eb48",
-  "name": "Ecommerce Leads → Qualified CRM",
+  "name": "Count US Shopify stores with email before buying rows",
   "nodes": [
     {
-      "parameters": {},
-      "id": "e5ae0e03-1273-5d40-b8aa-50fa6f90455a",
-      "name": "When clicking Execute workflow",
+      "id": "bd3643aa-5702-5425-b8ea-f35f45aa1da0",
+      "name": "Start manually",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        120
-      ]
+        300
+      ],
+      "parameters": {}
     },
     {
+      "id": "ac7314cc-9ae1-5b07-85ad-a8cebb478779",
+      "name": "Count matches",
+      "type": "n8n-nodes-apivault-shopify-finder.shopifyFinder",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
       "parameters": {
-        "content": "## Setup\n1. Select your Apify API credential.\n2. Adjust platform, country and audience filters.\n3. Run the 50-row sample.\n4. Review the results before increasing the limit.\n5. Connect the final output to your CRM, Google Sheets or review queue.",
-        "height": 260,
-        "width": 440
-      },
-      "id": "ef9bab2a-78a5-57ae-afd9-aa863f2c0b72",
-      "name": "How to use this workflow",
+        "apivaultMode": "run",
+        "workflow": "count",
+        "platforms": "shopify_sites",
+        "country": "US",
+        "hasEmail": true,
+        "dedupeByDomain": true,
+        "outputPreset": "contacts",
+        "maxItems": 50,
+        "apivaultExecution": {
+          "maxRows": 50,
+          "maxTotalChargeUsd": 0.05,
+          "output": "rows"
+        }
+      }
+    },
+    {
+      "id": "b6dd77ae-673a-5c8c-bc5d-c1e822c27091",
+      "name": "Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -220
-      ]
-    },
-    {
+        0,
+        0
+      ],
       "parameters": {
-        "workflow": "export",
-        "platforms": "shopify_sites,woocommerce_sites",
-        "outputPreset": "traffic",
-        "hasEmail": true,
-        "onlyWithTrafficData": true,
-        "minMonthlyVisits": 10000,
-        "dedupeByDomain": true,
-        "maxItems": 50
-      },
-      "id": "e45acbb3-67a1-5be7-9dd3-dbd655838a86",
-      "name": "Find qualified websites with Apify",
-      "type": "n8n-nodes-apivault-shopify-finder.shopifyFinder",
-      "typeVersion": 1,
-      "position": [
-        260,
-        120
-      ]
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const j = $json; const first = (value) => Array.isArray(value) ? (value[0] ?? '') : (typeof value === 'string' ? (value.split(',')[0] ?? '').trim() : (value ?? '')); const email = first(j.Emails ?? j.emails ?? j.Email ?? j.email); const phone = first(j.Telephones ?? j.telephones ?? j.Phone ?? j.phone); const domain = j['Root Domain'] ?? j.Domain ?? j.domain ?? j.Website ?? j.website ?? ''; return { json: { ...j, domain, primaryEmail: email, primaryPhone: phone, monthlyVisits: j['Monthly Visits'] ?? null, outreachStatus: email || phone ? 'ready_for_review' : 'needs_contact', suggestedNextStep: email || phone ? 'review and personalize' : 'enrich contact' } };"
-      },
-      "id": "096964ce-2c75-5b19-89ed-2ac21bd97fa1",
-      "name": "Prepare CRM row",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        560,
-        120
-      ]
+        "width": 800,
+        "height": 210,
+        "content": "## Count US Shopify stores with email before buying rows\nInstall n8n-nodes-apivault-shopify-finder 0.5.0 or later. Select an Apify credential in n8n. Preview only. Read countSummary. No lead row charges.\n\nStartup and platform charges can apply.\n\n[Review current pricing](https://apify.com/apivault_labs/website-leads-database/pricing)"
+      }
     }
   ],
   "connections": {
-    "When clicking Execute workflow": {
+    "Start manually": {
       "main": [
         [
           {
-            "node": "Find qualified websites with Apify",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Find qualified websites with Apify": {
-      "main": [
-        [
-          {
-            "node": "Prepare CRM row",
+            "node": "Count matches",
             "type": "main",
             "index": 0
           }
@@ -87,11 +66,8 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
     "executionOrder": "v1"
-  },
-  "active": false,
-  "versionId": "d738be03-6018-5b9a-9dd9-7e06a2fd2f31",
-  "tags": []
+  }
 }

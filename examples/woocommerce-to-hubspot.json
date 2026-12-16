@@ -1,0 +1,127 @@
+{
+  "name": "Sync WooCommerce contacts to HubSpot by email",
+  "nodes": [
+    {
+      "id": "2be5c334-a9d2-58cc-bfa6-4aff46390e9d",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5370b787-dae8-58e1-8df1-e9f2e0fcf5bb",
+      "name": "Export up to 50 stores",
+      "type": "n8n-nodes-apivault-shopify-finder.shopifyFinder",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "apivaultMode": "run",
+        "workflow": "export",
+        "platforms": "woocommerce_sites",
+        "country": "US",
+        "hasEmail": true,
+        "dedupeByDomain": true,
+        "outputPreset": "contacts",
+        "maxItems": 50,
+        "apivaultExecution": {
+          "maxRows": 50,
+          "maxTotalChargeUsd": 0.16,
+          "output": "rows"
+        }
+      }
+    },
+    {
+      "id": "a358a09e-1beb-5631-84eb-d6071dd12a92",
+      "name": "Keep one contact per email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const seen = new Set(), out = [];\nconst first = v => String(Array.isArray(v) ? v[0] ?? '' : v ?? '').split(/[;,\\n]/)[0].trim();\nconst safe = v => /^[=+\\-@\\t\\r]/.test(v) ? \"'\" + v : v;\nfor (const {json:r} of $input.all()) {\n  const domain = first(r['Root Domain']).toLowerCase().replace(/^www\\./,'').replace(/\\.$/,'');\n  const email = first(r.Emails).toLowerCase();\n  if (!/^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/.test(domain) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) continue;\n  const key = email;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  out.push({json:{domain,email,company:safe(first(r.Company)),country:safe(first(r.Country))}});\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "e78fde6f-51dd-5d99-8be6-a9a711c34342",
+      "name": "Upsert contacts by email",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "websiteUrl": "={{ \"https://\" + $json.domain }}"
+        }
+      }
+    },
+    {
+      "id": "01f6cc26-a42e-56f6-ac85-7227fb72e292",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "width": 800,
+        "height": 210,
+        "content": "## Sync WooCommerce contacts to HubSpot by email\nInstall n8n-nodes-apivault-shopify-finder 0.5.0 or later. Select an Apify credential in n8n. Connect HubSpot OAuth2. Existing contact websites may be updated. Test in a sandbox.\n\nPaid export: up to $0.15 for 50 rows + startup. Event cap $0.16. Platform charges may apply. Check destinations before running.\n\n[Review current pricing](https://apify.com/apivault_labs/website-leads-database/pricing)"
+      }
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Export up to 50 stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export up to 50 stores": {
+      "main": [
+        [
+          {
+            "node": "Keep one contact per email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep one contact per email": {
+      "main": [
+        [
+          {
+            "node": "Upsert contacts by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
