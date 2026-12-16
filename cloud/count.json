@@ -1,0 +1,405 @@
+{
+  "name": "Count US Shopify stores with email before exporting",
+  "nodes": [
+    {
+      "id": "a1a9a438-1863-57db-b8cd-f61f88e858a2",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1fe2c64b-2960-5faf-afc2-b623f6116a0c",
+      "name": "Configure count",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{\"actorInput\": {\"workflow\": \"count\", \"platforms\": [\"shopify_sites\"], \"country\": [\"US\"], \"hasEmail\": true, \"dedupeByDomain\": true, \"sortBy\": \"Tranco\", \"sortDesc\": false, \"maxItems\": 10, \"outputPreset\": \"custom\", \"columns\": [\"Root Domain\", \"Company\", \"Emails\", \"Telephones\", \"Country\", \"eCommerce Platform\", \"Last Found\"], \"hasPhone\": false, \"countOnly\": true}, \"resumeRunId\": \"\", \"sendToGoogleSheets\": false, \"maxTotalChargeUsd\": 0.05}}];"
+      }
+    },
+    {
+      "id": "b862d9bc-eab5-5fe1-97f3-ce3e04a884a1",
+      "name": "Validate settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const s=$input.first().json;\nif (!s.actorInput || !Number.isInteger(s.actorInput.maxItems) || s.actorInput.maxItems<1 || s.actorInput.maxItems>1000) throw new Error('Set maxItems between 1 and 1000. Start with 10.');\nif (s.actorInput.workflow!=='count' || !s.actorInput.countOnly) throw new Error('Use count mode only.');\nif (typeof s.sendToGoogleSheets!=='boolean') throw new Error('sendToGoogleSheets must be true or false');\nif (typeof s.maxTotalChargeUsd!=='number' || s.maxTotalChargeUsd<=0 || s.maxTotalChargeUsd>10) throw new Error('Set an explicit event cap greater than 0 and at most $10. It is not an all-cost cap.');\nconst resume=String(s.resumeRunId||'').trim();\nif (resume && !/^[A-Za-z0-9]{17}$/.test(resume)) throw new Error('Use the exact Apify run ID, not a URL.');\nreturn [{json:{...s,resumeRunId:resume,resume:Boolean(resume)}}];"
+      }
+    },
+    {
+      "id": "75685ad9-d1b0-554c-b9d0-f4c3e11155a2",
+      "name": "Resume saved run",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "decision",
+              "leftValue": "={{ $json.resume }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6d2d293d-9389-54d9-a84b-c18dfc531f0e",
+      "name": "Get saved run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -140
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/actor-runs/' + $json.resumeRunId }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "1e44e26a-6c57-552c-858e-2c937aedb7d0",
+      "name": "Start Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        140
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/apivault_labs~website-leads-database/runs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "build",
+              "value": "0.17.51"
+            },
+            {
+              "name": "memory",
+              "value": "1024"
+            },
+            {
+              "name": "timeout",
+              "value": "600"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxTotalChargeUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "167b609f-7967-530d-aa7c-b8f703f49ea9",
+      "name": "Validate run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json.data;\nif (!r || !/^[A-Za-z0-9]{17}$/.test(r.id||'') || r.actId!=='InYi5NI4KMb8xo5u9') throw new Error('Run is missing or belongs to another Actor.');\nif (!['READY','RUNNING','SUCCEEDED','FAILED','ABORTING','ABORTED','TIMING-OUT','TIMED-OUT'].includes(r.status)) throw new Error('Unknown run status; inspect this run without starting another.');\nif (['FAILED','ABORTED','TIMED-OUT','ABORTING','TIMING-OUT'].includes(r.status)) throw new Error(`Run ${r.id}: ${r.status}. Inspect its log and stored results; do not create another run automatically.`);\nconst started=Date.parse(r.startedAt||r.createdAt||'');\nif (!Number.isFinite(started)) throw new Error('Missing valid start time.');\nif (r.status!=='SUCCEEDED' && Date.now()-started>15*60*1000) throw new Error(`Polling stopped for ${r.id}. Resume this same run after checking Console.`);\nif (!/^[A-Za-z0-9]{17}$/.test(r.defaultDatasetId||'') || !/^[A-Za-z0-9]{17}$/.test(r.defaultKeyValueStoreId||'')) throw new Error('Missing run storage IDs.');\nreturn [{json:{...r,ready:r.status==='SUCCEEDED'}}];"
+      }
+    },
+    {
+      "id": "41657e4e-2a95-5cb1-8be7-b5a957844132",
+      "name": "Run succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "decision",
+              "leftValue": "={{ $json.ready }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "82f80b4e-5fd6-507d-896a-92c6305d4ef4",
+      "name": "Wait for run",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        200
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 10,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "298c1a95-9be9-5e11-ace0-8c878f029fb8",
+      "name": "Get run status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        200
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/actor-runs/' + $json.id }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "118ddcc5-b5fe-5ada-8eab-cee1b2a992ee",
+      "name": "Read count summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $json.defaultKeyValueStoreId + '/records/COUNT_SUMMARY' }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "c6f1b451-7d2d-5846-9f3b-2e93c854dd7c",
+      "name": "Validate coverage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const s=$input.first().json;\nif (!Number.isSafeInteger(s.total) || s.total<0 || !s.isComplete || s.failedShards!==0) throw new Error('Review COUNT_SUMMARY and ERRORS before using this estimate.');\nreturn [{json:{matchingSegmentRows:s.total,counts:s.counts,runId:$('Validate run').first().json.id}}];"
+      }
+    },
+    {
+      "id": "dbcc650a-bca3-5726-9a7c-e7150e346868",
+      "name": "Setup and recovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -440
+      ],
+      "parameters": {
+        "height": 350,
+        "width": 1040,
+        "content": "## Count US Shopify stores with email before exporting\nSelect one HTTP Header Auth credential on every HTTP Request node (Authorization with Bearer and your Apify token). Keep secrets in credentials. Run manually.\n\nCount only. Check matchingSegmentRows. No lead row charges.\n\nStartup and platform charges may apply. Recover an existing run via resumeRunId to avoid paying twice."
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Configure count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure count": {
+      "main": [
+        [
+          {
+            "node": "Validate settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate settings": {
+      "main": [
+        [
+          {
+            "node": "Resume saved run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume saved run": {
+      "main": [
+        [
+          {
+            "node": "Get saved run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Start Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get saved run": {
+      "main": [
+        [
+          {
+            "node": "Validate run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Actor": {
+      "main": [
+        [
+          {
+            "node": "Validate run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate run": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded": {
+      "main": [
+        [
+          {
+            "node": "Read count summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for run": {
+      "main": [
+        [
+          {
+            "node": "Get run status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get run status": {
+      "main": [
+        [
+          {
+            "node": "Validate run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read count summary": {
+      "main": [
+        [
+          {
+            "node": "Validate coverage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Minsk",
+    "executionTimeout": 1200
+  },
+  "tags": []
+}

@@ -1,5 +1,7 @@
 # Find up to 50 Shopify stores with emails for $0.15 in row charges
 
+[10 built-in n8n workflows, Make and MCP](cloud/README.md) · [Free lead filter builder and cost calculator](https://apivault-labs.github.io/lead-tools/)
+
 [Open the filters on Apify](https://apify.com/apivault_labs/website-leads-database?utm_source=github&utm_medium=integration&utm_campaign=website_leads) · [See the live price](https://apify.com/apivault_labs/website-leads-database/pricing) · [Download the n8n node and six templates](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/releases/tag/v0.5.0)
 
 Search **73M+ website records** across 15 source groups by platform, country, contact availability or traffic. Sources overlap. One domain can occur in multiple groups. A stored email may be out of date.
