@@ -1,6 +1,6 @@
 # Find up to 50 Shopify stores with emails for $0.15 in row charges
 
-[Open the filters on Apify](https://apify.com/apivault_labs/website-leads-database?utm_source=github&utm_medium=integration&utm_campaign=website_leads) · [See the live price](https://apify.com/apivault_labs/website-leads-database/pricing) · [Get the n8n node](https://www.npmjs.com/package/n8n-nodes-apivault-shopify-finder)
+[Open the filters on Apify](https://apify.com/apivault_labs/website-leads-database?utm_source=github&utm_medium=integration&utm_campaign=website_leads) · [See the live price](https://apify.com/apivault_labs/website-leads-database/pricing) · [Download the n8n node and six templates](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/releases/tag/v0.5.0)
 
 Search **73M+ website records** across 15 source groups by platform, country, contact availability or traffic. Sources overlap. One domain can occur in multiple groups. A stored email may be out of date.
 
@@ -26,7 +26,7 @@ Illustrative data only. [Inspect fields and coverage on Apify](https://apify.com
 
 ## Your first run
 
-1. On a self-hosted n8n instance with community nodes enabled, install `n8n-nodes-apivault-shopify-finder` version 0.5.0 or later under Settings → Community Nodes.
+1. On self-hosted n8n, follow the [0.5.0 GitHub release instructions](https://github.com/apivault-labs/n8n-nodes-apivault-shopify-finder/releases/tag/v0.5.0) to install the verified TGZ and restart n8n. Check the registry version before using Community Nodes. Version 0.4.2 lacks the count preview and traffic fix.
 2. Open a template above, download its raw JSON and import the file into a new workflow. Select your Apify credential in n8n. Keep tokens out of workflow fields and shared exports.
 3. Execute the count template first. Open **Count matches → countSummary**. Check total and isComplete before exporting. Results are segment counts and may overlap. Change the platform or country to match your target export.
 4. Import one export template separately. Connect its destination before running. Start with a test sheet or sandbox. Each template is inactive on import. Exports use the latest Actor build, an input limit of 50 and a $0.16 event cap. In v2 a zero traffic bound means no limit on that side. The node alone defaults to a $0.05 cap in v2.
